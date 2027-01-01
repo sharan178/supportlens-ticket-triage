@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SupportLens | Ticket triage</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.55 system-ui,-apple-system,sans-serif;margin:0;background:#eef2f7;color:#182333}.shell{max-width:1000px;padding:42px 22px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d1dae6;padding-bottom:18px}header b{font-size:20px;letter-spacing:-.8px}a{color:#216a83}h1{font-size:clamp(34px,6vw,58px);letter-spacing:-2px;line-height:1;margin:42px 0 18px}h2{font-size:20px;margin-top:0}p{color:#59697b}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#167264;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}.card{padding:24px;border:1px solid #dce4ec;background:#fff;box-shadow:0 5px 22px #27344709;border-radius:16px}
+textarea{width:100%;min-height:155px;font:inherit;padding:14px;border:1px solid #bac7d6;border-radius:10px;resize:vertical}button{padding:10px 14px;font:inherit;font-weight:600;border:1px solid #c9d5e3;background:#fff;color:#243e57;border-radius:8px;cursor:pointer}.primary{background:#103d58;color:white;border-color:#103d58;width:100%;margin-top:10px}.examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.examples button{font-size:12px}.badge{font-size:12px;padding:4px 10px;border-radius:20px;background:#e4f6f0;color:#146450}.label{font-size:24px;font-weight:700}.row{display:flex;justify-content:space-between;gap:10px}.bar{height:8px;border-radius:10px;background:#dde7f1;overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:#197e7d}.sig{display:inline-block;font-size:12px;padding:3px 7px;margin:3px;border-radius:4px;background:#e9edf2}.result{padding:12px 0;border-top:1px solid #e5eaf1}.hint{border-left:3px solid #dc9f38;padding-left:12px;font-size:13px}.metrics{display:flex;gap:24px;flex-wrap:wrap}.metric{min-width:120px}.metric strong{display:block;font-size:26px}.mono{font-variant-numeric:tabular-nums}.foot{font-size:12px;margin-top:25px}.error{color:#963427}@media(max-width:700px){.grid{grid-template-columns:1fr}.shell{padding:24px 14px}}
+</style>
+</head>
+<body><main class="shell">
+<header><b>◉ SupportLens</b><a href="/docs">API docs ↗</a></header>
+<div class="eyebrow" style="margin-top:30px">Portfolio prototype / machine learning</div>
+<h1>From incoming ticket<br>to clearer next step.</h1>
+<p>Recommend a queue and urgency from ticket text. Inspect the scores and the words contributing to the recommendation.</p>
+<div class="grid"><section class="card"><h2>Incoming ticket</h2>
+<label for="ticket">Describe the request without personal information.</label>
+<textarea id="ticket" maxlength="3000" placeholder="Enter a support request..."></textarea>
+<div class="examples"><button data-example="The dashboard returns an error when we try to open our reports. All users are affected and work cannot continue.">Technical incident</button><button data-example="My subscription renewed twice. There is no immediate impact; I am checking for future use.">Billing question</button><button data-example="I cannot sign in and the password reset email has not arrived. One teammate is affected and we have a temporary workaround.">Login issue</button></div>
+<button id="run" class="primary">Analyze ticket</button><p class="foot">No ticket data is persisted. The model is trained on synthetic examples.</p></section>
+<section class="card"><h2>Triage recommendation <span class="badge">Advisory</span></h2><div id="result" role="status" aria-live="polite"><p>Select an example or enter a ticket to begin.</p></div></section></div>
+<section class="card" style="margin-top:18px"><div class="row"><h2>Held-out evaluation</h2><a href="/metrics">Raw metrics ↗</a></div><div id="metrics" class="metrics">Evaluating...</div><p class="foot">Macro-F1 and accuracy are computed on scenario families and urgency phrasing withheld from training. Results are synthetic-only, not estimates of real-world performance.</p></section>
+<p class="hint">This prototype does not automatically route tickets. All recommendations, especially uncertain and unfamiliar requests, need human review.</p>
+</main><script>
+const txt=document.querySelector('#ticket'), out=document.querySelector('#result'), run=document.querySelector('#run');
+document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{txt.value=b.dataset.example;txt.focus()})
+function el(tag,content,cls){let n=document.createElement(tag);if(content!==undefined)n.textContent=content;if(cls)n.className=cls;return n}
+function block(name,r){let box=el('div',undefined,'result');let heading=el('div',undefined,'row');heading.append(el('span',name),el('span',Math.round(r.confidence*100)+'% model score','mono'));box.append(heading,el('div',r.label,'label'));
+Object.entries(r.scores).sort((a,b)=>b[1]-a[1]).forEach(([label,s])=>{let line=el('div',undefined,'row');line.append(el('small',label),el('small',Math.round(s*100)+'%'));let bar=el('div',undefined,'bar'),i=el('i');i.style.width=Math.round(s*100)+'%';bar.append(i);box.append(line,bar)})
+box.append(el('small','Positive feature signals: '));r.positive_signals.forEach(t=>box.append(el('span',t,'sig')));if(r.needs_review)box.append(el('p','Low confidence / limited known features. Review manually.','hint'));return box}
+run.onclick=async()=>{run.disabled=true;run.textContent='Analyzing…';out.replaceChildren(el('p','Computing scores…'));try{let r=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:txt.value})});if(!r.ok)throw Error(r.status===422?'Enter a ticket with 8–3000 characters.':'Unable to analyze.');let data=await r.json();out.replaceChildren(block('Routing queue',data.route),block('Urgency',data.priority));}catch(err){out.replaceChildren(el('p',err.message,'error'));}finally{run.disabled=false;run.textContent='Analyze ticket'}}
+fetch('/metrics').then(r=>r.json()).then(m=>{let target=document.querySelector('#metrics');target.replaceChildren();[['Train tickets',m.train_samples],['Held-out tickets',m.test_samples],['Route macro-F1',m.route.macro_f1.toFixed(3)],['Urgency macro-F1',m.priority.macro_f1.toFixed(3)]].forEach(([k,v])=>{let x=el('div',undefined,'metric');x.append(el('strong',String(v)),el('small',k));target.append(x)})}).catch(()=>document.querySelector('#metrics').textContent='Metrics unavailable.')
+</script></body></html>

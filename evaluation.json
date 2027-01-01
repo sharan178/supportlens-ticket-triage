@@ -1,0 +1,69 @@
+{
+  "train_samples": 540,
+  "test_samples": 108,
+  "train_groups": 20,
+  "test_groups": 4,
+  "split": "Held-out scenario families and one distinct impact phrase per class",
+  "route": {
+    "accuracy": 0.4351851851851852,
+    "macro_f1": 0.39843756872058755,
+    "labels": [
+      "Account Access",
+      "Billing",
+      "Product Guidance",
+      "Technical"
+    ],
+    "confusion_matrix": [
+      [
+        1,
+        10,
+        9,
+        7
+      ],
+      [
+        0,
+        16,
+        3,
+        8
+      ],
+      [
+        0,
+        0,
+        27,
+        0
+      ],
+      [
+        24,
+        0,
+        0,
+        3
+      ]
+    ]
+  },
+  "priority": {
+    "accuracy": 0.49074074074074076,
+    "macro_f1": 0.39404041651232663,
+    "labels": [
+      "High",
+      "Low",
+      "Medium"
+    ],
+    "confusion_matrix": [
+      [
+        18,
+        0,
+        18
+      ],
+      [
+        36,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        35
+      ]
+    ]
+  }
+}
